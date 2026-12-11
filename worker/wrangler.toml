@@ -10,7 +10,7 @@ ALLOWED_ORIGINS = "https://hydrokhrusos.github.io"
 [[d1_databases]]
 binding = "DB"
 database_name = "slime-arcade-scores"
-database_id = "00000000-0000-0000-0000-000000000000"   # replace with the id `wrangler d1 create` prints
+database_id = "961ac81a-97fd-4004-a9db-1d5c98afd97f"   # from `wrangler d1 create`
 
 # Per-IP request limits, counted per Cloudflare location
 [[ratelimits]]

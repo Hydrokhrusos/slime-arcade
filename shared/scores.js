@@ -3,7 +3,7 @@
    Only daily runs are ranked. A run asks for a ticket when it starts and can post once, with a name, when it ends. */
 const Scores = (() => {
   // The deployed Worker's address, e.g. 'https://slime-arcade-scores.you.workers.dev'. Left empty, boards stay hidden online.
-  const PROD = '';
+  const PROD = 'https://slime-arcade-scores.hydrokhrusos.workers.dev';
   const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:8787' : PROD;
   const NAME_MAX = 15;
   const num = n => Math.round(n).toLocaleString('en');
