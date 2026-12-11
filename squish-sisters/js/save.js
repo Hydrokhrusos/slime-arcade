@@ -39,6 +39,7 @@ const Save = (() => {
     d.quests = d.quests.filter(x => x.id !== id); d.lastQuest = id; d.questN++; d.dew += q.pay; deal(); write(); return q.pay;
   }
   function reset() { d = fresh(); deal(); write(); }
-  const today = () => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; };
+  // the daily jar turns over at midnight UTC, so everyone everywhere gets the same one
+  const today = () => new Date().toISOString().slice(0, 10);
   return { load, write, soon, bump, stat, quests, claim, reset, today, get d() { return d; } };
 })();

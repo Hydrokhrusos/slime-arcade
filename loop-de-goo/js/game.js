@@ -25,8 +25,13 @@ const Game = (() => {
   function polyArea(P) { let s = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) s += (P[j][0] + P[i][0]) * (P[j][1] - P[i][1]); return Math.abs(s / 2); }
   function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   const pick = a => a[Math.floor(Math.random() * a.length)];
-  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-  function dailyGirl() { const s = today(); let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return GIRLS[1 + h % TOP].id; }
+  // the daily run turns over at midnight UTC, so everyone everywhere gets the same one
+  const today = () => new Date().toISOString().slice(0, 10);
+  const seedOf = (s, salt) => [...s].reduce((h, ch) => h * 33 + ch.charCodeAt(0) >>> 0, 5381 + salt);
+  // a spawn takes one number from the spawn stream and makes its own little stream from it,
+  // so retries while finding a free spot never shift what comes after
+  const fork = () => G.mode === 'daily' ? mulberry(G.rnd() * 4294967296 >>> 0) : Math.random;
+  function dailyGirl(s = today()) { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return GIRLS[1 + h % TOP].id; }
   const tierOf = id => GIRLS.findIndex(g => g && g.id === id);
 
   /* ---------- layout ---------- */
@@ -51,11 +56,14 @@ const Game = (() => {
 
   /* ---------- a run ---------- */
   function newRun(mode) {
-    const girl = mode === 'daily' ? dailyGirl() : S().sel, tal = girl;
-    const rnd = mode === 'daily' ? mulberry([...today()].reduce((h, ch) => h * 33 + ch.charCodeAt(0) >>> 0, 5381)) : Math.random;
+    const date = today(), daily = mode === 'daily';
+    const girl = daily ? dailyGirl(date) : S().sel, tal = girl;
+    // separate streams: what spawns, how critters move, and when glims and powerups show up.
+    // critter moves depend on where the player is, so they must not eat into the spawn stream
+    const stream = salt => daily ? mulberry(seedOf(date, salt)) : Math.random;
     const hearts = TUNE.hearts + (tal === 'berri' ? 1 : 0);
     G = {
-      mode, girl, tier: tierOf(girl), rnd, t: 0, lv: 1, score: 0, shown: 0, hearts, maxHearts: hearts + 2, free: tal === 'sora',
+      mode, date, girl, tier: tierOf(girl), rnd: stream(0), ai: stream(1), tm: stream(2), t: 0, lv: 1, score: 0, shown: 0, hearts, maxHearts: hearts + 2, free: tal === 'sora',
       head: { x: AW / 2, y: AH / 2, vx: 0, vy: 0, expr: 'happy', exprT: 1.5, hurtT: 0, blink: 2, say: null, sayT: 0 },
       target: null, trail: [], crit: [], powers: [], fx: [], texts: [], loops: [],
       rush: 0, rushT: 0, streak: 0, lastLoop: -9, eff: { clock: 0, taffy: 0, shield: 0 },
@@ -70,8 +78,8 @@ const Game = (() => {
     UI.hud(G); say(TALENTS[girl].line, 2.2);
   }
 
-  function spot(r, far, edge) {
-    const rnd = G.rnd, h = G.head; let x, y, tries = 0;
+  function spot(r, far, edge, rnd) {
+    const h = G.head; let x, y, tries = 0;
     do {
       if (!edge) { x = r + 30 + rnd() * (AW - 2 * r - 60); y = r + 30 + rnd() * (AH - 2 * r - 60); }
       else { const e = Math.floor(rnd() * 4), u = rnd(); x = e < 2 ? r + 24 + u * (AW - 2 * r - 48) : (e === 2 ? r + 24 : AW - r - 24); y = e >= 2 ? r + 24 + u * (AH - 2 * r - 48) : (e === 0 ? r + 24 : AH - r - 24); }
@@ -80,12 +88,12 @@ const Game = (() => {
   }
   // puffs and hoppers arrive as a little family
   function family(kind, n) {
-    const [x, y] = spot(40, 150, false);
-    for (let i = 0; i < n; i++) { const a = i / n * TAU + G.rnd(), q = i ? 18 + G.rnd() * 22 : 0; spawn(kind, false, [Math.min(AW - 20, Math.max(20, x + Math.cos(a) * q)), Math.min(AH - 20, Math.max(20, y + Math.sin(a) * q))]); }
+    const rnd = fork(), [x, y] = spot(40, 150, false, rnd);
+    for (let i = 0; i < n; i++) { const a = i / n * TAU + rnd(), q = i ? 18 + rnd() * 22 : 0; spawn(kind, false, [Math.min(AW - 20, Math.max(20, x + Math.cos(a) * q)), Math.min(AH - 20, Math.max(20, y + Math.sin(a) * q))], rnd); }
   }
-  function spawn(kind, instant, at) {
-    const d = CRITTERS[kind], rnd = G.rnd;
-    const [x, y] = at || spot(d.r, d.cute ? 110 : 230, !d.cute);
+  function spawn(kind, instant, at, rnd = fork()) {
+    const d = CRITTERS[kind];
+    const [x, y] = at || spot(d.r, d.cute ? 110 : 230, !d.cute, rnd);
     const a = rnd() * TAU, sp = d.speed;
     const c = { k: kind, x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: d.r, hp: kind === 'chonk' ? 2 : 1, hue: Math.floor(rnd() * 5), seed: rnd() * TAU, heading: a,
       mood: kind === 'chonk' ? 'sleep' : 'normal', look: [0, 0], warn: instant ? 0 : d.cute ? .45 : 1.1, life: kind === 'glim' ? (G.girl === 'luna' ? 11 : 7) : 0, age: 0, spin: 0, hop: 0, hopCd: 0, turnT: 0, squash: 0, cute: d.cute, gone: 0 };
@@ -95,7 +103,7 @@ const Game = (() => {
   }
   function spawnPower() {
     const ks = ['clock', 'taffy', 'shield']; if (G.hearts < G.maxHearts) ks.push('heart', 'heart');
-    const kind = ks[Math.floor(G.rnd() * ks.length)], rnd = G.rnd;
+    const rnd = fork(), kind = ks[Math.floor(rnd() * ks.length)];
     let x, y, n = 0; do { x = 50 + rnd() * (AW - 100); y = 50 + rnd() * (AH - 100); } while (n++ < 20 && dist(x, y, G.head.x, G.head.y) < 140);
     G.powers.push({ k: kind, x, y, r: 16, life: 12, t: 0 });
   }
@@ -124,8 +132,8 @@ const Game = (() => {
       }
       if (burrsAllowed() && !G.introduced.has('burr')) { G.introduced.add('burr'); }
     }
-    if (available('glim')) { G.glimT -= dt; if (G.glimT <= 0) { G.glimT = (G.girl === 'luna' ? 5 : 15) + G.rnd() * 6; spawn('glim'); } }
-    G.powerT -= dt; if (G.powerT <= 0) { G.powerT = 15 + G.rnd() * 8; spawnPower(); }
+    if (available('glim')) { G.glimT -= dt; if (G.glimT <= 0) { G.glimT = (G.girl === 'luna' ? 5 : 15) + G.tm() * 6; spawn('glim'); } }
+    G.powerT -= dt; if (G.powerT <= 0) { G.powerT = 15 + G.tm() * 8; spawnPower(); }
   }
   function weighted(w) { let s = 0; for (const [, v] of w) s += v; let r = G.rnd() * s; for (const [kk, v] of w) { if ((r -= v) <= 0) return kk; } return w[0][0]; }
 
@@ -260,7 +268,7 @@ const Game = (() => {
         else if (c.hopCd < .5) wander(c, cdt, sp, 2); else { c.vx *= Math.pow(.05, cdt); c.vy *= Math.pow(.05, cdt); }
         break;
       case 'glim':
-        c.turnT -= cdt; if (c.turnT <= 0) { c.turnT = .45 + G.rnd() * .4; c.heading = G.rnd() * TAU; if (dd < 140) c.heading = Math.atan2(-dy, -dx) + (G.rnd() - .5) * 1.4; }
+        c.turnT -= cdt; if (c.turnT <= 0) { c.turnT = .45 + G.ai() * .4; c.heading = G.ai() * TAU; if (dd < 140) c.heading = Math.atan2(-dy, -dx) + (G.ai() - .5) * 1.4; }
         c.vx += (Math.cos(c.heading) * sp - c.vx) * Math.min(1, cdt * 5); c.vy += (Math.sin(c.heading) * sp - c.vy) * Math.min(1, cdt * 5);
         c.life -= dt; if (c.life <= 0) { c.gone = .3; c.flyaway = true; }
         break;
@@ -289,7 +297,7 @@ const Game = (() => {
   }
   function wander(c, dt, sp, turn) {
     herd(c, dt);
-    c.heading += (G.rnd() - .5) * turn * dt * 4;
+    c.heading += (G.ai() - .5) * turn * dt * 4;
     c.vx += (Math.cos(c.heading) * sp - c.vx) * Math.min(1, dt * 2.5); c.vy += (Math.sin(c.heading) * sp - c.vy) * Math.min(1, dt * 2.5);
   }
 
@@ -375,7 +383,8 @@ const Game = (() => {
   function finish() {
     const s = S(), first = !s.best, mode = G.mode, sc = G.score;
     let best;
-    if (mode === 'daily') { if (s.daily.date !== today()) s.daily = { date: today(), best: 0 }; best = sc > s.daily.best; if (best) s.daily.best = sc; }
+    // a daily counts for the day it started on; one that started before the saved day is too old to count
+    if (mode === 'daily' && G.date >= s.daily.date) { if (s.daily.date !== G.date) s.daily = { date: G.date, best: 0 }; best = sc > s.daily.best; if (best) s.daily.best = sc; }
     const overall = sc > s.best; if (overall) s.best = sc;
     const pb = sc > (s.bests[G.girl] || 0); if (pb) s.bests[G.girl] = sc;
     s.stats.runs++; s.stats.time += G.t;

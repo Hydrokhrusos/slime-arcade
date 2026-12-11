@@ -62,7 +62,9 @@ const Game = (() => {
       meter: perk('pip') * 10, need: 100, fever: 0, feverMax: 10, fevers: 0, danger: 0, lim: 2.6, safe: 0, cool: .3, time: 120, jig: 0,
       skills: { jiggle: 1 + extra('sora'), grow: 1 + extra('viola'), pop: 1 + extra('peach') }, gain: {}, fresh: [], rescued: false, over: false, start: bestFor(m)
     };
-    rnd = m === 'daily' ? seeded([...Save.today()].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7)) : Math.random;
+    // a run keeps the date it started on, so a daily resumed or finished after midnight stays on its own jar
+    run.date = saved && saved.date || Save.today();
+    rnd = m === 'daily' ? seeded([...run.date].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7)) : Math.random;
     if (saved) {
       const { list, cur, next, date, ...r } = saved; Object.assign(run, r);
       if (m === 'daily') for (let i = 0; i < (run.drops + 2) * 2; i++) rnd();
@@ -77,7 +79,7 @@ const Game = (() => {
     const o = {}; for (const k of KEEP) o[k] = run[k];
     o.list = jar.list.map(s => [s.tier, Math.round(s.x), Math.round(s.y), s.sparkle ? 1 : 0]); return o;
   }
-  function keep() { if (run && !run.over && (state === 'play' || state === 'pause')) { if (run.drops) S().runs[run.mode] = { ...pack(), date: Save.today() }; else delete S().runs[run.mode]; } Save.write(); }
+  function keep() { if (run && !run.over && (state === 'play' || state === 'pause')) { if (run.drops) S().runs[run.mode] = { ...pack(), date: run.date }; else delete S().runs[run.mode]; } Save.write(); }
 
   const radius = p => p.tier ? RADII[p.tier] : 30;
   const clampAim = x => { const r = radius(run.cur); return Math.max(r + 1, Math.min(JAR_W - r - 1, x)); };
@@ -189,7 +191,8 @@ const Game = (() => {
   function settle() {
     const d = S(), m = run.mode, prev = run.start, dew = Math.max(1, Math.round((run.score / 400 + run.sparkles * 2 + run.fevers * 5) * (1 + perk('berri') * .08)));
     d.dew += dew; Save.bump('runs'); love(d.partner, 10);
-    const best = run.score > prev; if (best) { if (m === 'daily') d.daily = { date: Save.today(), best: run.score }; else d.best[m] = run.score; }
+    const best = run.score > prev && (m !== 'daily' || run.date >= d.daily.date);   // a daily from before the saved day is too old to count
+    if (best) { if (m === 'daily') d.daily = { date: run.date, best: run.score }; else d.best[m] = run.score; }
     delete d.runs[m]; Save.write(); state = 'result'; run.shown = run.score; Sound.play(best ? 'best' : 'buy'); UI.result(run, dew, best, prev);
   }
 
