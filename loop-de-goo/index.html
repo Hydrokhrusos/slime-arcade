@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Loop de Goo</title>
+<meta name="claude:search" content="A cute arcade action game. Steer a stretchy anime slime girl around a picnic blanket; her goo trail follows her, and closing a loop hugs every critter inside it. Bigger loops multiply the score. Spiky burrs snip the goo, pop loops they are inside and cost hearts. Eleven playable slime sisters with different talents, missions, Sugar Rush, a daily run.">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Mochiy+Pop+One&display=swap">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<canvas id="cv" aria-label="Picnic blanket. Steer with the mouse, a finger, or the arrow keys."></canvas>
+
+<div id="hud" hidden>
+  <div id="scorebox" class="card"><b id="score">0</b><span id="bestline">Best 0</span></div>
+  <div id="mid">
+    <div id="meter" class="card" title="Sugar Rush"><i></i><span>Sugar Rush</span></div>
+    <div id="sub"><span id="lv">Level 1</span><span id="hearts" aria-label="Hearts"></span><span id="effs"></span></div>
+  </div>
+  <button id="pausebtn" class="round" type="button" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5v14M17 5v14"/></svg></button>
+</div>
+<div id="say" hidden></div>
+<div id="hint" class="card" hidden></div>
+<div id="toasts" aria-live="polite"></div>
+
+<section id="title">
+  <div id="tleft">
+    <h1><span data-t="Loop">Loop</span><span data-t="de Goo" class="small">de Goo</span></h1>
+    <p class="tag">Circle the cuties. Dodge the spiky ones. Hug them all!</p>
+    <div id="tbtns">
+      <button id="play" class="btn big hot" type="button">Play</button>
+      <button id="daily" class="btn" type="button">Daily run<small id="dailyinfo"></small></button>
+      <div class="row">
+        <button id="sisters" class="btn" type="button">Sisters<span class="badge" id="sisbadge" hidden>!</span></button>
+        <button id="missionsbtn" class="btn" type="button">Missions</button>
+        <button id="optsbtn" class="round" type="button" aria-label="Options"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
+      </div>
+    </div>
+    <p id="gumline"></p>
+  </div>
+  <div id="tright">
+    <button id="prevgirl" class="round" type="button" aria-label="Previous sister"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <figure>
+      <canvas id="port" width="320" height="400" role="img" aria-label="Selected sister"></canvas>
+      <figcaption><b id="gname">Pip</b><span id="gtal"></span><span id="gbest"></span></figcaption>
+    </figure>
+    <button id="nextgirl" class="round" type="button" aria-label="Next sister"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+</section>
+
+<section id="results" hidden>
+  <div class="card" id="rescard">
+    <canvas id="resface" width="200" height="200" aria-hidden="true"></canvas>
+    <h2 id="restitle">Picnic's over!</h2>
+    <b id="restotal">0</b>
+    <p id="resbest"></p>
+    <ul id="resstats"></ul>
+    <div id="resgum"></div>
+    <div id="resunlock"></div>
+    <div class="row"><button id="again" class="btn big hot" type="button">Again <kbd>Space</kbd></button></div>
+    <div class="row"><button id="tomenu" class="btn" type="button">Menu</button><button id="ressis" class="btn" type="button">Sisters</button></div>
+  </div>
+</section>
+
+<dialog id="dlg"><div id="dlgbody"></div></dialog>
+
+<script src="../shared/cast.js"></script>
+<script src="../shared/art.js"></script>
+<script src="../shared/synth.js"></script>
+<script src="js/data.js"></script>
+<script src="js/critters.js"></script>
+<script src="js/save.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/game.js"></script>
+<script src="../shared/arcade-link.js"></script>
+<script>UI.boot();</script>
+</body>
+</html>

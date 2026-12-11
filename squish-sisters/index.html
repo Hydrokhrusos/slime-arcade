@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Squish Sisters</title>
+<meta name="claude:search" content="A cute physics merge puzzle game. Drop squishy anime slime girls into a candy jar; when two matching sisters touch they merge into a bigger one, up to the queen. Has chain combos, a Jelly Party bonus, a timed rush, a daily jar, quests, outfits and friendship levels. Bright, glossy candy-shop look. Similar to Suika or watermelon drop-and-merge games.">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Mochiy+Pop+One&display=swap">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<canvas id="cv" aria-label="Slime jar. Move with the left and right arrow keys, drop with space."></canvas>
+
+<div id="hud" hidden>
+  <div id="scorebox" class="card">
+    <span class="lbl" id="modeName">Classic</span>
+    <b id="score">0</b>
+    <span id="bestline">Best 0</span>
+  </div>
+  <div id="timer" class="card" hidden>2:00</div>
+  <div id="rightcol">
+    <div id="topright">
+      <button id="next" class="card" type="button" aria-label="Swap the held slime with the next one">
+        <span class="lbl">Next</span><canvas id="nextcv" width="160" height="160"></canvas><span class="swap">Swap <kbd>C</kbd></span>
+      </button>
+      <button id="pausebtn" class="round" type="button" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5v14M17 5v14"/></svg></button>
+    </div>
+    <div id="evobox"><canvas id="evo" role="img" aria-label="Merge order, smallest sister to largest"></canvas></div>
+    <div id="skills"></div>
+  </div>
+  <div id="say" hidden></div>
+  <div id="teach" hidden>Drop two matching sisters together and they become a bigger one.<span class="touch"> Slide to aim, let go to drop.</span><span class="mouse"> Move to aim, click to drop.</span></div>
+  <div id="party" hidden><b>Jelly Party!</b><span></span></div>
+</div>
+
+<main id="title">
+  <div id="purse" class="card"></div>
+  <h1 aria-label="Squish Sisters"><span data-t="Squish">Squish</span><span data-t="Sisters">Sisters</span></h1>
+  <nav id="menu"></nav>
+</main>
+
+<div id="banner" hidden><canvas width="420" height="520"></canvas><div><span>New sister</span><b></b><i></i></div></div>
+<div id="toasts" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
+
+<script src="../shared/cast.js"></script>
+<script src="../shared/art.js"></script>
+<script src="../shared/synth.js"></script>
+<script src="js/data.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/rooms.js"></script>
+<script src="js/save.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/game.js"></script>
+<script src="../shared/arcade-link.js"></script>
+<script>
+{
+  const start = hot => {
+    Save.load(hot && hot.save);
+    Sound.volume(Save.d.set.music, Save.d.set.sfx);
+    UI.boot(); Game.boot(); UI.home();
+  };
+  const hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(() => { Game.keep(); return { save: JSON.parse(JSON.stringify(Save.d)) }; });
+  if (hot && hot.ready) hot.ready(start); else start(hot && hot.data || {});
+}
+</script>
+</body>
+</html>

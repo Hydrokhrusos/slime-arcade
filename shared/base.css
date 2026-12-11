@@ -1,0 +1,14 @@
+/* Rules both games share. Load before the game's own style.css, which sets --ink, --paper and --accent. */
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+h1, h2, h3, b, .pop { font-family: "Mochiy Pop One", "Arial Rounded MT Bold", sans-serif; font-weight: 400; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+[hidden] { display: none !important; }
+.card { background: var(--paper); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 4px 0 var(--ink); }
+.btn.hot { background: var(--accent); color: #fff; }
+.round { width: 48px; height: 48px; flex: none; border-radius: 50%; border: 3px solid var(--ink); background: var(--paper); box-shadow: 0 4px 0 var(--ink); padding: 0; display: grid; place-items: center; }
+#hud button { pointer-events: auto; }
+#title h1 span::before { content: attr(data-t); position: absolute; inset: 0; padding: inherit; z-index: -1; -webkit-text-stroke: .2em var(--ink); -webkit-text-fill-color: var(--ink); paint-order: stroke; }
+
+/* The way back to the arcade, shown when a game is opened from it (index.html?arcade). */
+#arcadeLink { position: absolute; left: 14px; bottom: 14px; padding: 8px 16px; border: 3px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); box-shadow: 0 4px 0 var(--ink); font-weight: 800; text-decoration: none; pointer-events: auto; z-index: 3; }
+#arcadeLink:active { transform: translateY(4px); box-shadow: none; }

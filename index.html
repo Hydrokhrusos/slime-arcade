@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Slime Sisters Arcade</title>
+<meta name="claude:search" content="A collection of two cute browser games starring eleven anime slime girl sisters: Squish Sisters, a drop-and-merge physics puzzle, and Loop de Goo, an arcade game where you circle critters with a goo trail.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Mochiy+Pop+One&display=swap">
+<style>
+* { box-sizing: border-box; }
+:root { --ink: #3c2343; --paper: #fffaf6; }
+html, body { margin: 0; min-height: 100%; }
+body { color: var(--ink); font: 700 16px/1.45 "M PLUS Rounded 1c", "Arial Rounded MT Bold", system-ui, sans-serif;
+  background: radial-gradient(circle at 20% 10%, #fff6 0 2px, transparent 3px) 0 0 / 34px 34px, linear-gradient(160deg, #bff0ee, #ffd3e0 55%, #d9ccff); min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center; padding: clamp(18px, 5vh, 48px) 16px 32px; }
+h1, h2, b { font-family: "Mochiy Pop One", "Arial Rounded MT Bold", sans-serif; font-weight: 400; }
+h1 { margin: 0; font-size: clamp(40px, 9vw, 76px); line-height: 1; text-align: center; rotate: -2deg; color: #fff; -webkit-text-stroke: .16em var(--ink); paint-order: stroke fill; }
+h1 small { display: block; font-size: .5em; color: #ffe066; }
+.lead { margin: 14px 0 26px; padding: 4px 16px; background: rgba(255,255,255,.75); border-radius: 99px; text-align: center; }
+main { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 22px; width: min(880px, 100%); }
+a.game { display: flex; flex-direction: column; color: inherit; text-decoration: none; background: var(--paper); border: 4px solid var(--ink); border-radius: 26px; box-shadow: 0 7px 0 var(--ink); overflow: hidden; transition: transform .12s, box-shadow .12s; }
+a.game:hover { transform: translateY(-4px) rotate(-.6deg); box-shadow: 0 11px 0 var(--ink); }
+a.game:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--ink); }
+a.game:focus-visible { outline: 4px solid #fff; outline-offset: 4px; }
+.art { width: 100%; aspect-ratio: 16 / 10; display: block; border-bottom: 4px solid var(--ink); }
+.info { padding: 14px 20px 20px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.info h2 { margin: 0; font-size: 28px; line-height: 1.1; }
+.info p { margin: 0; font-weight: 500; }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.tags span { padding: 1px 10px; border-radius: 99px; background: rgba(60,35,67,.08); font-size: 13px; }
+.foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 8px; }
+.best { font-size: 14px; opacity: .75; }
+.play { padding: 8px 22px; border: 3px solid var(--ink); border-radius: 99px; background: #ff4f8b; color: #fff; box-shadow: 0 4px 0 var(--ink); font-family: "Mochiy Pop One", sans-serif; }
+footer { margin-top: 26px; padding: 4px 14px; background: rgba(255,255,255,.65); border-radius: 99px; font-size: 13px; text-align: center; }
+</style>
+</head>
+<body>
+<h1>Slime Sisters <small>Arcade</small></h1>
+<p class="lead">Eleven squishy sisters, two ways to play.</p>
+<main>
+  <a class="game" href="squish-sisters/index.html?arcade">
+    <canvas class="art" id="artA" width="640" height="400" role="img" aria-label="Slime sisters piled in a candy jar"></canvas>
+    <div class="info">
+      <h2>Squish Sisters</h2>
+      <p>Drop sisters into the candy jar. Two that match merge into a bigger one, all the way up to Queen Regina.</p>
+      <div class="tags"><span>Puzzle</span><span>Physics</span><span>Relaxed</span></div>
+      <div class="foot"><span class="best" id="bestA"></span><span class="play">Play</span></div>
+    </div>
+  </a>
+  <a class="game" href="loop-de-goo/index.html?arcade">
+    <canvas class="art" id="artB" width="640" height="400" role="img" aria-label="A slime girl circling a herd of puffs with her goo"></canvas>
+    <div class="info">
+      <h2>Loop de Goo</h2>
+      <p>Steer a sister and close loops with her stretchy goo to hug every critter inside. Keep the spiky burrs out!</p>
+      <div class="tags"><span>Arcade</span><span>Action</span><span>Fast</span></div>
+      <div class="foot"><span class="best" id="bestB"></span><span class="play">Play</span></div>
+    </div>
+  </a>
+</main>
+<footer>Progress is saved in this browser.</footer>
+
+<script src="shared/cast.js"></script>
+<script src="shared/art.js"></script>
+<script src="loop-de-goo/js/critters.js"></script>
+<script>
+'use strict';
+const read = k => { try { return JSON.parse(localStorage.getItem(k)) || null; } catch { return null; } };
+const sq = read('squish-sisters-v1'), lg = read('loop-de-goo-v1');
+const sqBest = sq && sq.best ? Math.max(sq.best.classic || 0, sq.best.rush || 0) : 0;
+document.getElementById('bestA').textContent = sqBest ? `Best ${sqBest.toLocaleString()}` : 'New!';
+document.getElementById('bestB').textContent = lg && lg.best ? `Best ${lg.best.toLocaleString()}` : 'New!';
+
+const A = document.getElementById('artA').getContext('2d'), B = document.getElementById('artB').getContext('2d');
+const PILE = [[7, 200, 300, 74], [6, 352, 318, 62], [5, 458, 320, 52], [4, 280, 200, 44], [3, 392, 222, 36], [2, 470, 238, 30], [1, 330, 140, 24], [8, 108, 280, 60]];
+const HERD = [[240, 200, 0], [300, 182, 1], [268, 250, 2], [330, 238, 3], [212, 262, 4], [306, 292, 0]];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function drawA(t) {
+  const c = A; c.setTransform(1, 0, 0, 1, 0, 0);
+  const g = c.createLinearGradient(0, 0, 0, 400); g.addColorStop(0, '#c9f4f1'); g.addColorStop(1, '#8fdcd5'); c.fillStyle = g; c.fillRect(0, 0, 640, 400);
+  // the jar
+  c.fillStyle = 'rgba(255,255,255,.35)'; c.strokeStyle = '#0d4a5c'; c.lineWidth = 6;
+  c.beginPath(); c.moveTo(40, 40); c.lineTo(40, 370); c.quadraticCurveTo(40, 390, 60, 390); c.lineTo(580, 390); c.quadraticCurveTo(600, 390, 600, 370); c.lineTo(600, 40); c.fill(); c.stroke();
+  for (const [tier, x, y, r] of PILE) Art.drawIcon(c, tier, x, y + Math.sin(t * 2 + tier) * 2, r, { expr: tier === 1 ? 'excited' : tier % 3 ? 'happy' : 'normal', t, scale: 1 });
+  Art.drawIcon(c, 2, 520, 84 + Math.sin(t * 3) * 6, 30, { expr: 'wow', t, scale: 1 });
+}
+function drawB(t) {
+  const c = B; c.setTransform(1, 0, 0, 1, 0, 0);
+  c.fillStyle = '#fff8f6'; c.fillRect(0, 0, 640, 400);
+  c.fillStyle = 'rgba(255,120,160,.13)'; for (let x = 0; x < 640; x += 92) c.fillRect(x, 0, 46, 400); for (let y = 0; y < 400; y += 92) c.fillRect(0, y, 640, 46);
+  // a goo loop drawing itself around the herd
+  const cx = 276, cy = 236, R = 112, sweep = reduce ? 1.75 : (t * .55) % 1.25 / 1.1 * 1.9, a0 = -.5;
+  const a1 = a0 + Math.min(1.9, sweep) * Math.PI, pt = a => [cx + Math.cos(a) * R * 1.12, cy + Math.sin(a) * R * .86];
+  c.lineCap = c.lineJoin = 'round';
+  const path = () => { c.beginPath(); for (let a = a0; a <= a1; a += .05) { const [x, y] = pt(a); a === a0 ? c.moveTo(x, y) : c.lineTo(x, y); } };
+  path(); c.strokeStyle = '#12708f'; c.lineWidth = 26; c.stroke(); path(); c.strokeStyle = '#55cfee'; c.lineWidth = 20; c.stroke();
+  c.save(); c.translate(-3, -4); path(); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 6; c.stroke(); c.restore();
+  for (const [x, y, hue] of HERD) Look.critter(c, 'puff', x, y + Math.sin(t * 3 + x) * 2, 25, t + x, { hue, seed: x, mood: 'normal', look: [.6, -.2], hp: 1, spin: 0, hop: 0, squash: 0 });
+  Look.critter(c, 'burr', 520, 300, 22, t, { look: [-1, -.4], spin: t * .8 });
+  Look.critter(c, 'hopper', 540, 120, 20, t, { hue: 3, seed: 2, mood: 'scared', look: [-1, .5], hp: 1, spin: 0, hop: Math.abs(Math.sin(t * 3)) * .6, squash: 0 });
+  const [hx, hy] = pt(a1);
+  Art.drawIcon(c, 1, hx, hy, 38, { expr: 'excited', t, lx: -Math.sin(a1), ly: Math.cos(a1), scale: 1.5 });
+}
+function frame(now) { const t = now / 1000; drawA(t); drawB(t); if (!reduce) requestAnimationFrame(frame); }
+const start = () => requestAnimationFrame(frame);
+document.fonts ? document.fonts.ready.then(start) : start();
+</script>
+</body>
+</html>

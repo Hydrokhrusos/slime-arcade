@@ -1,0 +1,13 @@
+<!DOCTYPE html><meta charset=utf-8><title>Art sheet</title><body style="margin:0;background:#bff0ee"><canvas id=c width=1320 height=1500></canvas>
+<script src="../../shared/cast.js"></script><script src="../../shared/art.js"></script><script src="../js/data.js"></script><script>
+const c=document.getElementById('c').getContext('2d');c.fillStyle='#bff0ee';c.fillRect(0,0,1320,1500);
+const EX=['normal','happy','excited','worry','wow','love','normal','sleepy','normal','normal','normal'],PO=['wave','cheer','idle','worry','idle','shy','idle','idle','cheer','idle','wave'];
+for(let i=1;i<=11;i++){const k=i-1;c.save();c.translate(110+(k%6)*220,130+Math.floor(k/6)*320);c.scale(74,74);Art.drawPortrait(c,i,{t:1+i,expr:EX[k],pose:PO[k]});c.restore();}
+for(let i=1;i<=11;i++)Art.drawIcon(c,i,62+(i-1)*119,760,52,{t:i});
+const E2=['normal','happy','blink','squish','wow','worry','sleepy','love','excited'];
+E2.forEach((e,i)=>Art.drawIcon(c,[3,4,5,6,7,8,9,10,11][i],70+i*145,920,62,{t:i,expr:e,sparkle:i==1}));
+for(let i=1;i<=11;i++)Art.drawIcon(c,i,50+(i-1)*75,1040,22,{t:i});
+OUTFITS.forEach((o,i)=>Art.drawIcon(c,[4,2,3,6,7,9,10,8][i],80+i*160,1160,62,{t:i,outfit:o.id}));
+Art.drawRainbow(c,960,1040,30,Art.circlePath(30),Art.ID,1);Art.drawUnknown(c,1050,1040,30);
+let x=40;for(let i=1;i<=11;i++){const r=RADII[i]*.8;x+=r;Art.drawIcon(c,i,x,1380,r,{t:i});x+=r+4;}
+</script>
