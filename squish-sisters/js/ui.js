@@ -12,7 +12,7 @@ const UI = (() => {
 
   function boot() {
     dlg.addEventListener('cancel', e => { e.preventDefault(); back(); });
-    dlg.addEventListener('click', e => { if (e.target === dlg && ['sisters', 'rooms', 'quests', 'settings'].includes(kind)) { const r = dlg.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) back(); } });
+    dlg.addEventListener('click', e => { if (e.target === dlg && ['sisters', 'rooms', 'quests', 'settings', 'scores'].includes(kind)) { const r = dlg.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) back(); } });
     document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (!b || b.disabled) return; Sound.init(); const [f, ...a] = b.dataset.do.split(':'); act[f](...a); });
     $('#next').addEventListener('click', e => { Sound.init(); Game.swap(); e.currentTarget.blur(); });
     $('#pausebtn').addEventListener('click', () => Game.pause(true));
@@ -76,10 +76,11 @@ const UI = (() => {
     $('#purse').innerHTML = `<span class="dew">${num(S().dew)}</span>`;
     if (S().runs.daily && S().runs.daily.date !== Save.today()) delete S().runs.daily;
     const r = S().runs, ready = Save.quests().filter(q => q.done).length, go = m => r[m] ? 'cont:' + m : 'play:' + m;
-    const sub = m => { const b = Game.bestFor(m); return r[m] ? `Continue, ${num(r[m].score)}` : b ? 'Best ' + num(b) : { classic: 'Fill the jar', rush: '120 seconds', daily: 'New jar today' }[m]; };
+    const sub = m => { const b = Game.bestFor(m); return r[m] ? `Continue, ${num(r[m].score)}` : b ? 'Best ' + num(b) : { classic: 'Fill the jar', rush: '120 seconds' }[m]; };
+    const daily = r.daily ? `Continue, ${num(r.daily.score)}` : 'Guest: ' + GIRLS[Game.dailyGuest()].name;
     const gift = S().dew >= SNACKS[0].cost && S().stats.runs && !S().gifted;
-    $('#menu').innerHTML = `<button type="button" class="btn hot big" data-do="${go('classic')}">${r.classic ? 'Continue' : 'Play'}<small>${r.classic ? num(r.classic.score) + ' points so far' : sub('classic')}</small></button><button type="button" class="btn half" data-do="${go('rush')}">Rush<small>${sub('rush')}</small></button><button type="button" class="btn half" data-do="${go('daily')}">Daily jar<small>${sub('daily')}</small></button>` +
-      `<button type="button" class="btn tab" data-do="sisters">Sisters${gift ? '<span class="badge">!</span>' : ''}</button><button type="button" class="btn tab" data-do="rooms">Rooms</button><button type="button" class="btn tab" data-do="quests">Quests${ready ? `<span class="badge">${ready}</span>` : ''}</button><button type="button" class="btn tab" data-do="settings">Options</button>`;
+    $('#menu').innerHTML = `<button type="button" class="btn hot big" data-do="${go('classic')}">${r.classic ? 'Continue' : 'Play'}<small>${r.classic ? num(r.classic.score) + ' points so far' : sub('classic')}</small></button><button type="button" class="btn half" data-do="${go('rush')}">Rush<small>${sub('rush')}</small></button><button type="button" class="btn half" data-do="${go('daily')}">Daily jar<small>${daily}</small></button>` +
+      `<div class="tabs"><button type="button" class="btn tab" data-do="sisters">Sisters${gift ? '<span class="badge">!</span>' : ''}</button><button type="button" class="btn tab" data-do="rooms">Rooms</button><button type="button" class="btn tab" data-do="quests">Quests${ready ? `<span class="badge">${ready}</span>` : ''}</button>${Scores.on ? '<button type="button" class="btn tab" data-do="scores">Scores</button>' : ''}<button type="button" class="btn tab" data-do="settings">Options</button></div>`;
   }
 
   function sisters() {
@@ -113,9 +114,14 @@ const UI = (() => {
     const s = S().set; open('settings', head('Options') + `<div class="in"><label class="set">Music<input id="vmusic" type="range" min="0" max="1" step=".05" value="${s.music}"></label><label class="set">Sounds<input id="vsfx" type="range" min="0" max="1" step=".05" value="${s.sfx}"></label><label class="set">Shake<input id="vshake" type="checkbox" ${s.shake ? 'checked' : ''}></label>
       <h3>How to play</h3><p>Two matching sisters merge into the next one up. Keep every drop merging to build a chain, and fill the Jelly Party meter for double points, a Rainbow Jelly and a new skill. If anyone stays above the dashed line for too long, the round ends.</p><p>Rainbow Jelly merges with whoever she touches first. Sparkly slimes are worth triple.</p>
       <p class="mouse"><kbd>←</kbd> <kbd>→</kbd> aim, <kbd>Space</kbd> drop, <kbd>C</kbd> swap, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> skills, <kbd>P</kbd> pause, <kbd>M</kbd> mute</p>
-      <p>Progress is saved in this browser only.</p>${Game.state === 'title' ? '<button type="button" class="chip" data-do="askreset">Erase progress</button>' : ''}</div>`, true);
+      <p>Progress is saved in this browser only. Daily scores you post appear publicly with the name you type.</p>${Game.state === 'title' ? '<button type="button" class="chip" data-do="askreset">Erase progress</button>' : ''}</div>`, true);
     const set = () => { s.music = +$('#vmusic').value; s.sfx = +$('#vsfx').value; s.shake = $('#vshake').checked; Sound.volume(s.music, s.sfx); Save.soon(); };
     for (const i of ['#vmusic', '#vsfx', '#vshake']) $(i).addEventListener('input', set); $('#vsfx').addEventListener('change', () => Sound.play('merge', 4, 1));
+  }
+  function scores() {
+    const g = GIRLS[Game.dailyGuest()];
+    open('scores', head('Daily jar') + '<div class="in"><div id="lbbox"></div></div>', true);
+    Scores.boards($('#lbbox'), 'squish', `Only the daily jar is ranked. Everyone gets the same drops and today's guest, ${g.name}: ${g.perk[1](Game.DAILY_LV).toLowerCase()}. `);
   }
   function pause() { open('pause', `<div class="in center"><h2>Paused</h2><p>${num(Game.run.score)} points so far</p><div class="stackb"><button type="button" class="btn hot big" data-do="resume" data-focus>Back to the jar</button><button type="button" class="btn" data-do="settings">Options</button><button type="button" class="btn" data-do="home">Save and leave</button><button type="button" class="btn" data-do="quit">End this round</button></div></div>`, true); }
   function rescue() {
@@ -127,14 +133,15 @@ const UI = (() => {
     const chase = best ? (run.top < TOP ? `Next up: reach ${S().seen[run.top + 1] ? GIRLS[run.top + 1].name : 'a sister you have not met'}.` : 'You made the queen!') : `${num(prev - run.score)} points short of your best.`;
     open('result', `<div class="in"><div class="res"><canvas id="rcv" width="400" height="494"></canvas><div>${best ? '<span class="newbest">New best!</span>' : ''}<div class="total" id="total">0</div><ul class="earn"><li>Biggest sister: ${GIRLS[star].name}</li><li>Longest chain: ${run.bestChain || 0}</li><li>Earned <span class="dew">${dew}</span></li></ul></div></div>
       <div class="gains">${gains.map(([t, n]) => `<span><canvas width="76" height="76" data-icon="${t}"></canvas>+${n}</span>`).join('')}</div><p>${chase}${unseen > 0 && !best ? ` ${11 - S().seen.filter(Boolean).length} sisters left to meet.` : ''}</p>
-      <div class="stackb"><button type="button" class="btn hot big" data-do="play:${run.mode}" data-focus>One more round</button><div class="row" style="justify-content:center"><button type="button" class="btn" data-do="home">Home</button><button type="button" class="btn" data-do="quests2">Quests${done ? ` (${done} ready)` : ''}</button></div></div></div>`, true);
+      <div id="lbres" hidden></div><div class="stackb"><button type="button" class="btn hot big" data-do="play:${run.mode}" data-focus>One more round</button><div class="row" style="justify-content:center"><button type="button" class="btn" data-do="home">Home</button><button type="button" class="btn" data-do="quests2">Quests${done ? ` (${done} ready)` : ''}</button></div></div></div>`, true);
     dlg.querySelectorAll('[data-icon]').forEach(cv => Art.drawIcon(cv.getContext('2d'), +cv.dataset.icon, 38, 44, 24, { t: 1 }));
+    if (run.mode === 'daily') { const inp = Scores.post($('#lbres'), { game: 'squish', date: run.date, ticket: run.ticket || run.ticketP, score: run.score, stats: { date: run.date, drops: run.drops, merges: run.merges } }); if (inp && !inp.value) inp.focus(); }
     live = [{ cv: $('#rcv'), tier: star, o: t => ({ expr: best ? 'happy' : t % 4 < .13 ? 'blink' : 'normal', pose: best ? 'cheer' : 'wave' }) }];
     const el = $('#total'), t0 = performance.now(); let beat = 0; const roll = n => { if (!el.isConnected) return; const k = Math.min(1, Math.max(0, n - t0) / 900), e = 1 - (1 - k) ** 3; el.textContent = num(run.score * e); if (k < 1) { if (++beat % 4 === 0) Sound.play('tally'); requestAnimationFrame(roll); } }; requestAnimationFrame(roll);
   }
 
   const act = {
-    back, home() { close(); Game.home(); }, sisters() { who = S().partner; line = ''; lineT = 0; Sound.play('tap'); sisters(); }, rooms() { Sound.play('tap'); rooms(); }, quests() { Sound.play('tap'); quests(); }, settings() { Sound.play('tap'); settings(); },
+    back, home() { close(); Game.home(); }, sisters() { who = S().partner; line = ''; lineT = 0; Sound.play('tap'); sisters(); }, rooms() { Sound.play('tap'); rooms(); }, scores() { Sound.play('tap'); scores(); }, quests() { Sound.play('tap'); quests(); }, settings() { Sound.play('tap'); settings(); },
     quests2() { close(); Game.home(); quests(); }, play(m) { Sound.play('skill'); Game.start(m); }, cont(m) { Sound.play('skill'); Game.start(m, S().runs[m]); }, resume() { close(); Game.pause(false); }, quit() { close(); Game.quit(); }, rescue(a) { close(); Game.rescue(a === 'yes'); }, skill(k) { Game.skill(k); if (document.activeElement) document.activeElement.blur(); },
     who(i) { who = +i; line = ''; lineT = 0; Sound.play('tap'); if (S().seen[who]) Sound.play('voice', who); sisters(); },
     pet() { if (!S().seen[who]) return; const g = GIRLS[who]; speak(g.lines[petN % g.lines.length]); },

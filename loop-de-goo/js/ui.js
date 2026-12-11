@@ -166,6 +166,7 @@ const UI = (() => {
       <label class="opt">Music <input type="range" id="omus" min="0" max="1" step=".05" value="${o.music}"></label>
       <label class="opt">Sounds <input type="range" id="osfx" min="0" max="1" step=".05" value="${o.sfx}"></label>
       <label class="opt chk"><input type="checkbox" id="oshake" ${o.shake ? 'checked' : ''}> Screen shake</label>
+      <p class="lead">Progress is saved in this browser only. Daily scores you post appear publicly with the name you type.</p>
       <div class="row"><button class="btn" id="ohow" type="button">How to play</button><button class="btn" id="oreset" type="button">Erase progress</button></div>`);
     $('omus').oninput = e => { o.music = +e.target.value; Sound.volume(o.music, o.sfx); Save.write(); };
     $('osfx').oninput = e => { o.sfx = +e.target.value; Sound.volume(o.music, o.sfx); Save.write(); };
@@ -176,6 +177,11 @@ const UI = (() => {
       open(`<header><h2>Erase progress?</h2></header><p class="lead">This deletes your gumdrops, sisters, outfits, missions and best scores in this browser. It can't be undone.</p><div class="row"><button class="btn" data-close type="button">Keep it</button><button class="btn hot" id="oyes" type="button">Erase</button></div>`);
       $('oyes').onclick = () => { Save.reset(); deal(); Save.now(); close(); showTitle(); };
     };
+  }
+  function scoresDlg() {
+    const g = girl(Game.dailyGirl());
+    open(`<header><h2>Daily run</h2><button class="round" data-close type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div id="lbbox"></div>`);
+    Scores.boards($('lbbox'), 'loop', `Only the daily run is ranked. Everyone plays as today's guest, ${g.name}, on the same size of blanket. `);
   }
   function pause() {
     const G = Game.G; if (!G || G.done) return; Game.paused = true; Sound.playing = false;
@@ -208,7 +214,10 @@ const UI = (() => {
     cancelAnimationFrame(tallyRaf);
     const run = now => { const u = Math.min(1, (now - t0) / dur), v = r.score * (1 - Math.pow(1 - u, 3)); $('restotal').textContent = fmt(v); if (now - lastTick > 70 && u < 1) { lastTick = now; Sound.play('tally'); } if (u < 1) tallyRaf = requestAnimationFrame(run); };
     tallyRaf = requestAnimationFrame(run);
-    setTimeout(() => $('again').focus(), 50);
+    let inp = null;
+    if (r.mode === 'daily') inp = Scores.post($('reslb'), { game: 'loop', date: r.date, ticket: r.ticket, score: r.score, stats: { date: r.date, time: r.time } });
+    else $('reslb').hidden = true;
+    setTimeout(() => (inp && !inp.value ? inp : $('again')).focus(), 50);
   }
   const pickT = a => a[Math.floor(Math.random() * a.length)];
 
@@ -219,11 +228,12 @@ const UI = (() => {
     $('daily').onclick = () => play('daily');
     $('sisters').onclick = sisters; $('ressis').onclick = () => { showTitle(); sisters(); };
     $('missionsbtn').onclick = missionsDlg; $('optsbtn').onclick = options;
+    if (Scores.on) $('scoresbtn').onclick = scoresDlg; else $('scoresbtn').hidden = true;
     $('prevgirl').onclick = () => cycle(-1); $('nextgirl').onclick = () => cycle(1);
     $('pausebtn').onclick = pause;
     $('again').onclick = () => play(lastMode); $('tomenu').onclick = () => { Game.quit(); showTitle(); };
     addEventListener('keydown', e => {
-      if (dlg.open) return;
+      if (dlg.open || e.target.matches?.('input')) return;
       if (!$('results').hidden && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); play(lastMode); }
       else if (!$('title').hidden && (e.code === 'Space' || e.code === 'Enter') && document.activeElement === document.body) { e.preventDefault(); play('classic'); }
       else if (!$('title').hidden && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) cycle(e.code === 'ArrowLeft' ? -1 : 1);

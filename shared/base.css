@@ -12,3 +12,22 @@ h1, h2, h3, b, .pop { font-family: "Mochiy Pop One", "Arial Rounded MT Bold", sa
 /* The way back to the arcade, shown when a game is opened from it (index.html?arcade). */
 #arcadeLink { position: absolute; left: 14px; bottom: 14px; padding: 8px 16px; border: 3px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); box-shadow: 0 4px 0 var(--ink); font-weight: 800; text-decoration: none; pointer-events: auto; z-index: 3; }
 #arcadeLink:active { transform: translateY(4px); box-shadow: none; }
+
+/* Daily high scores (scores.js). Colours come from the game's --ink, --paper and --accent. */
+.lb { text-align: left; }
+.lb h3 { margin: 0 0 6px; font-size: 18px; }
+.lb label { display: block; margin-bottom: 4px; font-size: 14px; }
+.lb-row { display: flex; gap: 8px; }
+.lb input { flex: 1; min-width: 0; min-height: 48px; padding: 8px 14px; font: inherit; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 14px; -webkit-user-select: text; user-select: text; }
+.lb input::placeholder { color: color-mix(in srgb, var(--ink) 45%, white); letter-spacing: .04em; }
+.lb-msg { margin: 6px 0 0; min-height: 1.3em; font-size: 15px; }
+.lb-note { margin: 10px 0 0; font-size: 13px; opacity: .8; }
+.lb-tabs { display: flex; gap: 8px; margin-bottom: 8px; }
+.lb-tabs button { min-height: 40px; padding: 4px 16px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; font-weight: 800; }
+.lb-tabs button[aria-pressed=true] { background: var(--accent); color: #fff; }
+.lb-list { list-style: none; margin: 8px 0 0; padding: 0; font-variant-numeric: tabular-nums; }
+.lb-list li { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 4px 12px; border-radius: 10px; }
+.lb-list li:nth-child(odd) { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.lb-list li b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .06em; font-size: 15px; }
+.lb-list li.me { background: var(--accent); color: #fff; }
+.lb-list li.gap { display: block; text-align: center; background: none; padding: 0; line-height: 1; }

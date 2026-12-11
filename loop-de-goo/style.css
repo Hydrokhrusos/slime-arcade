@@ -69,7 +69,8 @@ body.rush .banner { background: linear-gradient(90deg, #ff9fc8, #ffd36b, #9ff0c8
 .tag { margin: 10px 0 18px; text-align: center; padding: 4px 14px; background: rgba(255,255,255,.7); border-radius: 99px; }
 #tbtns { display: flex; flex-direction: column; gap: 12px; width: 100%; }
 #tbtns > .btn:not(.big) { width: 100%; }
-#tbtns .row .btn { flex: 1; }
+#tbtns .row { flex-wrap: nowrap; gap: 8px; }
+#tbtns .row .btn { flex: 1; min-width: 0; padding-inline: 6px; font-size: clamp(13px, 3.8vw, 16px); }
 #gumline { margin: 14px 0 0; padding: 4px 14px; background: rgba(255,255,255,.75); border-radius: 99px; }
 #tright { display: flex; align-items: center; gap: 6px; }
 #tright figure { margin: 0; display: flex; flex-direction: column; align-items: center; }
@@ -97,6 +98,7 @@ body.rush .banner { background: linear-gradient(90deg, #ff9fc8, #ffd36b, #9ff0c8
 #resunlock { font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 #resunlock i, .missions i { display: block; width: 100%; height: 12px; border: 2px solid var(--ink); border-radius: 99px; background: linear-gradient(90deg, #ff8fc0 calc(var(--p) * 100%), #fff 0); }
 #resunlock small { opacity: .7; }
+#reslb { margin-top: 4px; }
 
 /* ---------- dialogs ---------- */
 dialog { width: min(560px, calc(100vw - 20px)); max-height: calc(100% - 20px); padding: 0; overflow: auto; background: var(--paper); color: var(--ink); border: 4px solid var(--ink); border-radius: 26px; box-shadow: 0 8px 0 var(--ink); overscroll-behavior: contain; }

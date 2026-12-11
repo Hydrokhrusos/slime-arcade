@@ -6,6 +6,7 @@ const Game = (() => {
   const TAU = Math.PI * 2;
   let W = 0, H = 0, DPR = 1, k = 1, ox = 0, oy = 0, AW = 900, AH = 560, area = 1;
   let G = null, last = 0, clock = 0, shake = 0, pointer = null, touchOff = null, keys = new Set(), raf = 0;
+  let fair = false;                                  // the ranked daily plays on the same size of blanket on every screen
   const S = () => Save.d;
 
   /* ---------- small maths ---------- */
@@ -39,8 +40,8 @@ const Game = (() => {
     DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
     for (const c of [cv, bg]) { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); c.style.width = W + 'px'; c.style.height = H + 'px'; }
     const top = W < 560 ? 76 : 70, pad = W < 560 ? 8 : 14, aw = W - pad * 2, ah = H - top - pad;
-    const base = Math.min(aw, ah) < 560 ? 400 : ARENA_S;   // phones get a smaller field so everyone stays big enough to see
-    let a = Math.max(aw, ah) / Math.min(aw, ah); a = Math.min(aw < ah ? 1.9 : 1.6, Math.max(1, a));
+    const base = fair ? ARENA_S : Math.min(aw, ah) < 560 ? 400 : ARENA_S;   // phones get a smaller field so everyone stays big enough to see
+    let a = Math.max(aw, ah) / Math.min(aw, ah); a = fair ? 1.6 : Math.min(aw < ah ? 1.9 : 1.6, Math.max(1, a));
     if (aw >= ah) { k = Math.min(ah / base, aw / (base * a)); AW = base * a; AH = base; }
     else { k = Math.min(aw / base, ah / (base * a)); AW = base; AH = base * a; }
     ox = (W - AW * k) / 2; oy = top + (ah - AH * k) / 2; area = AW * AH / (ARENA_S * ARENA_S * 1.6);
@@ -69,8 +70,9 @@ const Game = (() => {
       rush: 0, rushT: 0, streak: 0, lastLoop: -9, eff: { clock: 0, taffy: 0, shield: 0 },
       spawnT: .3, powerT: 14, glimT: 10, introduced: new Set(), over: 0, dead: false, paused: false,
       run: { bestLoop: 0, score: 0, time: 0, glims: 0, bestFizz: 0, streak: 0, rushes: 0, noHit: 0, hitT: 0 },
-      tutLoops: 0, hint: S().tut < 2 ? 0 : -1, missionsDone: [], gum: 0
+      tutLoops: 0, hint: S().tut < 2 ? 0 : -1, missionsDone: [], gum: 0, ticket: null
     };
+    if (daily) { const g = G; g.ticketP = Scores.begin('loop', date).then(t => (g.ticket = t)); }   // lets this run post its score once
     // a friendly first handful
     family('puff', 5);
     G.introduced.add('puff');
@@ -392,7 +394,7 @@ const Game = (() => {
     s.gum += gum; G.gum = gum;
     UI.missions(); Save.now();
     G.done = true; Sound.play(overall && !first ? 'best' : 'over');
-    UI.results({ score: sc, best: mode === 'daily' ? s.daily.best : s.best, newBest: mode === 'daily' ? best : overall, sisterBest: pb, gum, time: G.t, loop: G.run.bestLoop, girl: G.girl, mode, missions: G.missionsDone });
+    UI.results({ score: sc, date: G.date, ticket: G.ticket || G.ticketP, best: mode === 'daily' ? s.daily.best : s.best, newBest: mode === 'daily' ? best : overall, sisterBest: pb, gum, time: G.t, loop: G.run.bestLoop, girl: G.girl, mode, missions: G.missionsDone });
   }
 
   /* ---------- drawing ---------- */
@@ -523,7 +525,7 @@ const Game = (() => {
   document.addEventListener('visibilitychange', () => { if (document.hidden && G && !G.done && !G.paused) UI.pause(); });
   addEventListener('resize', resize);
 
-  function start(mode) { keys.clear(); newRun(mode); last = 0; }
+  function start(mode) { keys.clear(); if (fair !== (mode === 'daily')) { fair = !fair; G = null; resize(); } newRun(mode); last = 0; }
   function quit() { G = null; Sound.playing = false; Sound.rush = false; }
   resize(); raf = requestAnimationFrame(frame);
   return {

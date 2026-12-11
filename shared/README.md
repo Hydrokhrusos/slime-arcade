@@ -8,6 +8,7 @@ Code used by both games (Squish Sisters and Loop de Goo) and by the arcade page.
 | `art.js` | All character drawing: jar icons, portraits, outfits | both games, arcade |
 | `synth.js` | The audio engine (`Synth`): buses, music scheduler, tone, noise and voice synths. Each game's `js/audio.js` brings the song and sound effects | both games |
 | `base.css` | Common styles (cards, round buttons, title lettering, the "All games" link). Load before the game's `style.css` | both games |
+| `scores.js` | Daily high scores: run tickets, the name entry on the results screen and the boards. Talks to the Worker in `../worker`; paste the deployed address into `PROD` | both games |
 | `arcade-link.js` | Adds the "All games" link when a game is opened from the arcade (`?arcade`) | both games |
 
 A change here changes every game.

@@ -14,7 +14,12 @@ const Game = (() => {
   const held = { e1: 0, v1: 0 }, partner = { expr: 'normal', pose: 'idle', t: 0, talk: 0 };
   let rnd = Math.random, idleT = 0, endT = 0;
   const S = () => Save.d;
-  const perk = id => GIRLS[S().partner].id === id ? heartLevel(S().love[S().partner]) : 0;
+  // The daily jar is ranked, so everyone plays it with the same partner: a guest picked from the date, at a set perk level
+  const DAILY_LV = 3;
+  let guest = 0;                                     // today's guest during a daily, 0 otherwise
+  const dailyGuest = (d = Save.today()) => 1 + [...d].reduce((h, ch) => h * 31 + ch.charCodeAt(0) >>> 0, 11) % TOP;
+  const who = () => guest || S().partner;
+  const perk = id => GIRLS[who()].id !== id ? 0 : guest ? DAILY_LV : heartLevel(S().love[S().partner]);
   const oneOf = a => a[Math.floor(Math.random() * a.length)];
   const seeded = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
@@ -47,7 +52,8 @@ const Game = (() => {
   /* ---------- a round ---------- */
   function pick() {
     const free = run.mode !== 'daily';               // the daily jar stays the same for everyone
-    if (free && perk('luna') && Math.random() < perk('luna') * .015) return { tier: 0 };
+    // the guest's Starfall rolls from its own stream, one roll per pick, so it never shifts the drops
+    if (perk('luna') && (free ? Math.random() : seeded(run.seed + 7919 * ++run.picks)()) < perk('luna') * .015) { if (!free) { rnd(); rnd(); } return { tier: 0 }; }   // same draws as any pick, so a resumed daily lines up
     if (free && run.fever > 0 && Math.random() < .6) { const o = jar.list.filter(s => s.tier > 0 && s.tier <= 5); if (o.length) return { tier: oneOf(o).tier, sparkle: Math.random() < .12 }; }
     let q = rnd(), t = 1; while (t < 5 && q > DROPS[t]) q -= DROPS[t++];
     const sparkle = rnd() < .06;
@@ -56,25 +62,29 @@ const Game = (() => {
   const bestFor = m => m === 'daily' ? (S().daily.date === Save.today() ? S().daily.best : 0) : S().best[m] || 0;
   function start(m, saved) {
     jar.list.length = 0; parts = []; pops = []; rings = []; target = null; shake = slow = idleT = 0;
+    // a run keeps the date it started on, so a daily resumed or finished after midnight stays on its own jar
+    const date = saved && saved.date || Save.today();
+    guest = m === 'daily' ? dailyGuest(date) : 0;
     const extra = id => { const l = perk(id); return l ? (l >= 4 ? 2 : 1) : 0; };
     run = {
       mode: m, score: 0, shown: 0, drops: 0, chain: 0, chainT: 0, idle: 0, bestChain: 0, top: 1, merges: 0, sparkles: 0,
       meter: perk('pip') * 10, need: 100, fever: 0, feverMax: 10, fevers: 0, danger: 0, lim: 2.6, safe: 0, cool: .3, time: 120, jig: 0,
-      skills: { jiggle: 1 + extra('sora'), grow: 1 + extra('viola'), pop: 1 + extra('peach') }, gain: {}, fresh: [], rescued: false, over: false, start: bestFor(m)
+      skills: { jiggle: 1 + extra('sora'), grow: 1 + extra('viola'), pop: 1 + extra('peach') }, gain: {}, fresh: [], rescued: false, over: false, start: bestFor(m), picks: 0, ticket: null
     };
-    // a run keeps the date it started on, so a daily resumed or finished after midnight stays on its own jar
-    run.date = saved && saved.date || Save.today();
-    rnd = m === 'daily' ? seeded([...run.date].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7)) : Math.random;
+    run.date = date; run.seed = [...date].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7);
+    rnd = m === 'daily' ? seeded(run.seed) : Math.random;
     if (saved) {
       const { list, cur, next, date, ...r } = saved; Object.assign(run, r);
       if (m === 'daily') for (let i = 0; i < (run.drops + 2) * 2; i++) rnd();
       for (const q of list) { const s = new Slime(q[0], q[1], q[2], q[0] ? RADII[q[0]] : 30, { sparkle: !!q[3], rainbow: !q[0] }); s.touched = true; jar.add(s); }
       run.cur = cur; run.next = next; run.safe = 1.5; run.shown = run.score;
     } else { run.cur = pick(); run.next = pick(); }
+    if (m === 'daily' && !run.ticket) { const r = run; r.ticketP = Scores.begin('squish', date).then(t => (r.ticket = t)); }   // lets this run post its score once
     delete S().runs[m]; state = 'play'; aim = aimShow = JAR_W / 2; Sound.calm = m !== 'rush'; Sound.fever = run.fever > 0;
-    UI.enter(); UI.skills(); UI.next(); react('excited', 'wave', 1.8); say(saved ? 'Welcome back!' : oneOf(GIRLS[S().partner].lines));
+    UI.enter(); UI.skills(); UI.next(); react('excited', 'wave', 1.8); say(saved ? 'Welcome back!' : oneOf(GIRLS[who()].lines));
+    if (guest && !saved) UI.toast(`Today's guest: ${GIRLS[guest].name}. ${GIRLS[guest].perk[1](DAILY_LV)}`);
   }
-  const KEEP = ['cur', 'next', 'score', 'drops', 'top', 'meter', 'need', 'fever', 'feverMax', 'fevers', 'time', 'skills', 'gain', 'sparkles', 'merges', 'rescued', 'mode', 'bestChain', 'start', 'fresh'];
+  const KEEP = ['cur', 'next', 'score', 'drops', 'top', 'meter', 'need', 'fever', 'feverMax', 'fevers', 'time', 'skills', 'gain', 'sparkles', 'merges', 'rescued', 'mode', 'bestChain', 'start', 'fresh', 'picks', 'ticket'];
   function pack() {
     const o = {}; for (const k of KEEP) o[k] = run[k];
     o.list = jar.list.map(s => [s.tier, Math.round(s.x), Math.round(s.y), s.sparkle ? 1 : 0]); return o;
@@ -175,7 +185,7 @@ const Game = (() => {
     if (parts.length > 320) parts.splice(0, parts.length - 320);
   }
   function react(e, p, t) { partner.expr = e; partner.pose = p; partner.t = t; }
-  function say(txt) { partner.talk = .9; UI.say(txt); Sound.play('talk', S().partner); }
+  function say(txt) { partner.talk = .9; UI.say(txt); Sound.play('talk', who()); }
 
   function overflow() {
     run.over = true; target = null; UI.skills(); Sound.fever = false; UI.party(false);
@@ -190,7 +200,7 @@ const Game = (() => {
   function finish() { state = 'ending'; run.over = true; run.fever = 0; endT = .7; Sound.fever = false; Sound.calm = true; Sound.play('over'); react('worry', 'worry', 3); for (const s of jar.list) s.feel('worry', 2); }
   function settle() {
     const d = S(), m = run.mode, prev = run.start, dew = Math.max(1, Math.round((run.score / 400 + run.sparkles * 2 + run.fevers * 5) * (1 + perk('berri') * .08)));
-    d.dew += dew; Save.bump('runs'); love(d.partner, 10);
+    d.dew += dew; Save.bump('runs'); love(who(), 10);
     const best = run.score > prev && (m !== 'daily' || run.date >= d.daily.date);   // a daily from before the saved day is too old to count
     if (best) { if (m === 'daily') d.daily = { date: run.date, best: run.score }; else d.best[m] = run.score; }
     delete d.runs[m]; Save.write(); state = 'result'; run.shown = run.score; Sound.play(best ? 'best' : 'buy'); UI.result(run, dew, best, prev);
@@ -337,7 +347,7 @@ const Game = (() => {
     const side = V.x - 24 * V.s;                     // partner stands on the counter beside the jar
     if (side > 104) {
       const z = Math.min(side * (V.wide ? .8 : .96) / 2.9, V.s * 112), base = Math.min(H - 10, T + (H - T) * .6), x = side * .5;
-      person(S().partner, x, base, z, { expr: partner.t > 0 ? partner.expr : blink, pose: partner.pose, lx: .8, ly: -.2, talk: partner.talk > 0 ? Math.abs(Math.sin(time * 17)) : 0 }); UI.bubble(x, base - 2.45 * z - z * 1.5, side);
+      person(who(), x, base, z, { expr: partner.t > 0 ? partner.expr : blink, pose: partner.pose, lx: .8, ly: -.2, talk: partner.talk > 0 ? Math.abs(Math.sin(time * 17)) : 0 }); UI.bubble(x, base - 2.45 * z - z * 1.5, side);
     } else UI.bubble(0, 0, 0);
     const sh = S().set.shake && !calmMotion ? shake : 0; c.save(); c.translate(V.x + (Math.random() - .5) * sh, V.y + (Math.random() - .5) * sh); c.scale(V.s, V.s);
     jarBack(); slimes(jar.list, V.s); hold(); jarFront();
@@ -387,9 +397,9 @@ const Game = (() => {
   document.addEventListener('visibilitychange', () => { if (document.hidden) { keep(); if (state === 'play') pause(true); } }); window.addEventListener('pagehide', keep);
 
   function pause(on) { if (on && state === 'play') { target = null; UI.skills(); state = 'pause'; keys.l = keys.r = 0; keep(); UI.pause(); } else if (!on && state === 'pause') state = 'play'; }
-  function home() { keep(); state = 'title'; target = null; run = null; jar.list.length = 0; parts = []; pops = []; rings = []; Sound.fever = false; Sound.calm = true; UI.home(); }
+  function home() { keep(); state = 'title'; guest = 0; target = null; run = null; jar.list.length = 0; parts = []; pops = []; rings = []; Sound.fever = false; Sound.calm = true; UI.home(); }
   function quit() { if (state === 'pause') finish(); }
   function cancel() { if (!target) return false; target = null; UI.skills(); return true; }
   function boot() { layout(); requestAnimationFrame(t => { last = t; frame(t); }); }
-  return { boot, start, drop, swap, skill, pause, home, quit, rescue, keep, cancel, bestFor, layout, update, render, party, calmMotion, get run() { return run; }, get state() { return state; }, get target() { return target; }, get jar() { return jar; }, set aim(v) { aim = v; } };
+  return { boot, start, drop, swap, skill, pause, home, quit, rescue, keep, cancel, bestFor, dailyGuest, DAILY_LV, layout, update, render, party, calmMotion, get run() { return run; }, get state() { return state; }, get target() { return target; }, get jar() { return jar; }, set aim(v) { aim = v; } };
 })();
