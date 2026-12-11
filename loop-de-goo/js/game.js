@@ -64,7 +64,7 @@ const Game = (() => {
     const stream = salt => daily ? mulberry(seedOf(date, salt)) : Math.random;
     const hearts = TUNE.hearts + (tal === 'berri' ? 1 : 0);
     G = {
-      mode, date, girl, tier: tierOf(girl), rnd: stream(0), ai: stream(1), tm: stream(2), t: 0, lv: 1, score: 0, shown: 0, hearts, maxHearts: hearts + 2, free: tal === 'sora',
+      mode, date, girl, tier: tierOf(girl), rnd: stream(0), ai: stream(1), tm: stream(2), t: 0, lv: 1, score: 0, shown: 0, hearts, maxHearts: hearts + 2, free: tal === 'sora', freeT: 0,
       head: { x: AW / 2, y: AH / 2, vx: 0, vy: 0, expr: 'happy', exprT: 1.5, hurtT: 0, blink: 2, say: null, sayT: 0 },
       target: null, trail: [], crit: [], powers: [], fx: [], texts: [], loops: [],
       rush: 0, rushT: 0, streak: 0, lastLoop: -9, eff: { clock: 0, taffy: 0, shield: 0 },
@@ -249,7 +249,7 @@ const Game = (() => {
     const a = Math.atan2(h.y - b.y, h.x - b.x); b.vx = -Math.cos(a) * Math.abs(CRITTERS[b.k].speed) * 1.5; b.vy = -Math.sin(a) * Math.abs(CRITTERS[b.k].speed) * 1.5;
     h.vx += Math.cos(a) * 300; h.vy += Math.sin(a) * 300; h.hurtT = TUNE.hurtGrace; G.trail = []; G.streak = 0; G.run.hitT = G.t;
     shake = 12; burstFx(h.x, h.y, '#ffb0c8', 18);
-    if (G.free) { G.free = false; text(h.x, h.y - 30, 'Nine lives!', 18, '#fff', true); Sound.play('cut'); say('Nya. Missed me.', 1.4); return; }
+    if (G.free) { G.free = false; G.freeT = TUNE.nineLives; text(h.x, h.y - 30, 'Nine lives!', 18, '#fff', true); Sound.play('cut'); say('Nya. Missed me.', 1.4); return; }
     G.hearts--; Sound.play('hurt'); h.expr = 'squish'; h.exprT = 1; say(pick(SAY.hurt), 1.2); text(h.x, h.y - 30, '-1 heart', 18, '#ff5f8c', true); UI.hud(G);
     if (G.hearts <= 0) { G.dead = true; G.over = 1.2; h.expr = 'worry'; h.exprT = 9; Sound.playing = false; Sound.rush = false; UI.party(false); }
   }
@@ -348,6 +348,7 @@ const Game = (() => {
     if (G.over > 0) { G.over -= dt; dt *= .25; if (G.over <= 0) return finish(); }
     G.t += dt; G.run.time = G.t; G.run.noHit = G.t - G.run.hitT;
     for (const e in G.eff) if (G.eff[e] > 0) G.eff[e] = Math.max(0, G.eff[e] - dt);
+    if (G.freeT > 0 && (G.freeT -= dt) <= 0 && !G.dead) { G.freeT = 0; G.free = true; text(h.x, h.y - 30, 'Nine lives ready', 16, '#bfd9ff', true); }
     if (G.rushT > 0 && (G.rushT -= dt) <= 0) { G.rushT = 0; Sound.rush = false; UI.party(false); }
     if (!G.dead) { director(dt); moveHead(dt); }
     if (h.hurtT > 0) h.hurtT -= dt;
@@ -532,6 +533,6 @@ const Game = (() => {
     start, quit, today, dailyGirl, tierOf, missionStat: (st) => G ? G.run[st] || 0 : 0,
     get G() { return G; }, set paused(v) { if (G) G.paused = v; }, resize,
     // test hooks
-    _step: step, _loop: (cx, cy, R, n = 40) => { if (!G) return; for (let i = 0; i <= n + 2; i++) { const a = i / n * TAU; G.head.x = cx + Math.cos(a) * R; G.head.y = cy + Math.sin(a) * R; G.trail.push({ x: G.head.x, y: G.head.y, t: G.t }); if (G.trail.length > 3) checkLoop(); } }
+    _step: step, _hurt: hurt, _loop: (cx, cy, R, n = 40) => { if (!G) return; for (let i = 0; i <= n + 2; i++) { const a = i / n * TAU; G.head.x = cx + Math.cos(a) * R; G.head.y = cy + Math.sin(a) * R; G.trail.push({ x: G.head.x, y: G.head.y, t: G.t }); if (G.trail.length > 3) checkLoop(); } }
   };
 })();

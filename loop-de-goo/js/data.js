@@ -10,6 +10,7 @@ const TUNE = {
   gooW: 13,
   hearts: 3,
   levelTime: 20,        // seconds per level
+  nineLives: 30,        // Sora: seconds until her free hit comes back
   streakGap: 2.6,       // seconds between loops to keep a streak
   rushNeed: 1600,       // points that fill the Sugar Rush meter
   rushTime: 7,
@@ -49,7 +50,7 @@ const TALENTS = {
   minty:  { cost: 250,  talent: 'Chill', text: 'Burrs move 25% slower.', line: 'Cool. Cool cool cool.' },
   viola:  { cost: 320,  talent: 'Fizzy brew', text: 'Fizz shows up twice as often and bursts 30% wider.', line: 'Abraca-squish!' },
   peach:  { cost: 400,  talent: 'Gentle', text: 'Hoppers don\'t run from her and Glims are slower.', line: 'Gently does it, dears.' },
-  sora:   { cost: 500,  talent: 'Nine lives', text: 'The first hit of every run is free.', line: 'Nya. Missed me.' },
+  sora:   { cost: 500,  talent: 'Nine lives', text: 'Shrugs off a hit, then again 30s later.', line: 'Nya. Missed me.' },
   mochi:  { cost: 600,  talent: 'Extra stretchy', text: 'Her goo is 35% longer.', line: 'So... stretchy...' },
   ember:  { cost: 750,  talent: 'Toasty', text: 'Burrs in her loops get toasted for points instead of popping it.', line: 'Feel the heat! Of cinnamon!' },
   luna:   { cost: 900,  talent: 'Starfall', text: 'Glims show up three times as often and stay longer.', line: 'A wish? Loop it.' },
